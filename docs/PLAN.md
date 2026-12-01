@@ -1,8 +1,9 @@
 # 숨은 정부지원금·정책자금 매칭 및 반납 리스크 진단기 — 세부 기획서
 
-- 문서 버전: v0.3 (PLAN_REVIEW_v0.2.md 9건 대조 반영). 이전 판은 `PLAN_v0.2.md` 로 보관
+- 문서 버전: v0.4 (PLAN_REVIEW_v0.3.md 7건 대조 반영 + 자체 점검). 이전 판은 `PLAN_v0.2.md`, 변경 이력은 GitHub 커밋으로 보관
 - 작성 기준일: 2026-12-01
-- v0.3 변경 요약: 증빙 필요 규칙은 자가 입력 불일치로 `FAIL` 확정 금지(2.2·2.5), 예외·단서를 실패한 개별 규칙 단위로 판정(2.5), 확정 제한과 미확정 항목 동시 보존(3.3), 범주 매핑 누락과 규칙 미등록 구분(3.3·7.1), 제재 문구 미확인 의무 저장 상태(4.4), 기관 문의 해제 조건(1.3-1·7.1), 규칙 JSON 공개 범위·캐시(5.3·7.5), 승인 분리 강제와 역할별 시간 측정(7.3), "제한 없음" 표현 통일(3.3-1), 판정 테스트 케이스(부록 A)
+- v0.4 변경 요약: 범주 selector 별도 테이블과 FK 정리(3.4·7.1), `quote_public` 별 화면 동작과 R-01/R-06 정합(1.3·5.4·7.5), `NOT_CHECKED` 제재 의무는 게시 차단으로 통일(4.5·7.2·7.4), 모든 입력 변수의 `input_basis` 매핑(2.2), `received_amount` MVP 제외(3.3·3.4), `INQUIRY_REPLY` 문서 링크 역할(7.1), 긴급 강등 전파 기준(7.5·7.6), 신고 전송 범위(7.6), 테스트 자동화 게이트(7.5·부록 A)
+- v0.3 변경 요약: 증빙 필요 규칙은 자가 입력 불일치로 `FAIL` 확정 금지, 예외·단서 개별 규칙 판정, 확정 제한과 미확정 동시 보존, 범주 매핑 누락 구분, 제재 상태 모델, 기관 문의 조건, 규칙 JSON 공개·캐시, 승인 분리, 표시명 통일, 테스트 케이스
 - v0.2 변경 요약: 판정 로직 경계 조건 수정(2.5), 자가 입력 판정 한계(2.2·2.4), 중복 판독 상태 정리(3.3), 사업 범위·근거 충돌 기준(1.1-1·1.3-1), 사후관리 제재 표현 확장(4.4), 개인정보·URL 상태 충돌 해소(5.3), 제휴 개인정보 전달(6.4), 수집·배포 구조(7.5), 정정 절차(7.6)
 - 관할: 대한민국
 - 표기 규칙: `[공고문 원문 확인 필수]`, `[주관기관/지침 최신본 대조 필요]`, `{슬롯}` 은 공식 출처 원문으로 채워야 하는 값이다. 이 문서는 금액·금리·비율·기한·조항 번호를 기재하지 않는다.
@@ -45,12 +46,12 @@
 
 | 규칙 ID | 내용 |
 |---|---|
-| R-01 | 원문에 명시된 문구만 규칙으로 저장한다. 원문 발췌문(`source_quote`)이 없는 규칙은 게시할 수 없다. |
+| R-01 | 원문에 명시된 문구만 규칙으로 저장한다. 원문 발췌문(`source_quote`)이 없는 규칙은 게시할 수 없다. 발췌문은 내부 검수 저장소에 항상 보존하며, 공개 배포 여부는 `quote_public` 이 별도로 정한다(7.5). |
 | R-02 | 원문에 요건이 없으면 `충족`이 아니라 `추가 확인 필요`로 처리한다. "제한이 없다"는 원문에 그렇게 적혀 있을 때만 쓴다. |
 | R-03 | 공고별·차수별·회계연도별로 규칙을 분리 저장한다. 다른 공고의 규칙을 같은 사업명이라는 이유로 재사용하지 않는다. |
 | R-04 | 변경공고가 있으면 원 공고와 변경공고를 모두 저장하고 `superseded_by` 로 연결한다. 변경공고 대조가 끝나지 않은 공고는 `[공고문 원문 확인 필수]` 를 표시한다. |
 | R-05 | 금액·금리·비율·기간·조항 번호는 DB 슬롯에 원문 값과 페이지(또는 항번호)로만 저장한다. 슬롯이 비어 있으면 화면에 "원문 확인 필수"로 표시한다. |
-| R-06 | 모든 판정 결과 행에 `source_url`, `source_doc_name`, `verified_at` 을 출력한다. 하나라도 없으면 그 행은 판정이 아니라 `추가 확인 필요`로 출력한다. |
+| R-06 | 모든 판정 결과 행에 `source_url`, `source_doc_name`, `source_locator`, `verified_at` 을 출력한다. 하나라도 없으면 그 행은 판정이 아니라 `추가 확인 필요`로 출력한다. 원문 발췌(`source_quote`)는 출처 요건이 아니라 부가 정보이며, 공개 허용(`quote_public = true`)일 때만 화면에 보인다(5.4). |
 | R-07 | 접수 마감·예산 소진 여부는 서비스가 확정하지 않는다. 화면에 "접수 상태는 주관기관 공고에서 확인"을 고정 문구로 표시한다. |
 
 ### 1.3-1 근거 충돌 시 처리 기준 (R-08)
@@ -94,7 +95,7 @@
 | `region_sido` | enum | 선택 | 필수. 17개 시·도 | 사업장 소재지 기준. 주민등록지가 아님 |
 | `region_sigungu` | enum | 연동 선택 | 필수 | 행정구역 코드 {행정안전부 법정동코드 슬롯} |
 | `flags` | multi-select | 체크박스 | 선택 | 아래 2.2 |
-| `received_programs` | multi-entry | 검색 선택 | 선택 | 이미 수령 중인 사업. 3장 중복 판독기 입력. 각 항목에 `receipt_date`(수혜 시점), `received_cost_items`(집행 비용 항목, 선택 입력)를 함께 받음 |
+| `received_programs` | multi-entry | 검색 선택 | 선택 | 이미 수령 중인 사업. 3장 중복 판독기 입력. 각 항목에 `receipt_date`(수혜 시점), `received_cost_items`(집행 비용 항목, 선택 입력)를 함께 받음. 수혜 금액은 MVP에서 받지 않는다(3.3) |
 | `biz_registration_status` | enum | 단일 선택 | 필수. {사업자등록 있음, 없음(예정), 휴업, 폐업} | 사업자등록 유무·상태를 요건으로 하는 공고용 |
 | `enterprise_size_basis` | enum | 단일 선택 | 선택. {소상공인, 중소기업, 모름} | 사용자 자가 인지 값일 뿐이며, 소상공인·중소기업 해당 여부 판정은 공고가 요구하는 기준(업종별 상한, 상시근로자·매출 기준)을 원문에서 대조한 규칙으로만 한다 `[공고문 원문 확인 필수]` |
 | `diagnosis_date` | date | 자동(오늘) | 수정 불가 | 모든 기준일 계산의 기본값. 공고가 별도 기준일(공고일, 접수일, 신청일, 직전연도 말 등)을 요구하면 규칙의 `reference_date_rule_quote` 에 따르고, 그 기준 해석이 필요하면 `NEEDS_CHECK` |
@@ -112,13 +113,16 @@
 | `is_closed_or_suspended` | 휴·폐업 상태 | 공고 제외 요건 |
 
 - `flags` 의 값은 사용자 자가 입력이며 서비스가 증빙을 검증하지 않는다. 결과 화면에 "자가 입력 기준"을 표기한다.
-- **입력 근거 등급 (`input_basis`)**: 모든 입력 변수는 아래 중 하나를 가진다.
+- **입력 근거 등급 (`input_basis`)**: 2.1·2.2의 모든 입력 변수는 아래 표 중 정확히 하나에 속한다. 표에 없는 변수는 자격 규칙의 `input_field` 로 쓸 수 없다.
 
 | `input_basis` | 해당 변수 | 판정에 쓸 수 있는 범위 |
 |---|---|---|
-| `STRUCTURED_SELF` | `biz_type`, `ksic_code`, `annual_revenue`, `employee_count`, `opening_date`, `region_*` | 공고가 증빙 기준을 명시하지 않은 규칙(`needs_document = false`)에서만 `PASS` 와 `FAIL` 모두 가능. 결과 화면에 "자가 입력 기준" 표기. 공고가 증빙 기준(예: 사업자등록증상 값, 4대보험 가입자 수)을 명시한 규칙(`needs_document = true`)은 입력값이 맞든 틀리든 `PASS`/`FAIL` 을 확정하지 않고 `NEEDS_CHECK` 로 출력한다. 입력이 기준과 맞지 않으면 사유에 "자가 입력값이 공고 기준과 다름, 증빙 기준 확인 필요"를 표시한다 |
+| `STRUCTURED_SELF` | `biz_type`, `ksic_code`, `annual_revenue`, `employee_count`, `opening_date`, `region_*`, `biz_registration_status` | 공고가 증빙 기준을 명시하지 않은 규칙(`needs_document = false`)에서만 `PASS` 와 `FAIL` 모두 가능. 결과 화면에 "자가 입력 기준" 표기. 공고가 증빙 기준(예: 사업자등록증상 값, 4대보험 가입자 수)을 명시한 규칙(`needs_document = true`)은 입력값이 맞든 틀리든 `PASS`/`FAIL` 을 확정하지 않고 `NEEDS_CHECK` 로 출력한다. 입력이 기준과 맞지 않으면 사유에 "자가 입력값이 공고 기준과 다름, 증빙 기준 확인 필요"를 표시한다 |
 | `SELF_DECLARED_FLAG` | `flags` 전체 | `PASS` 가능. **`FAIL` 불가**. 제외 요건(체납, 참여제한, 휴폐업)에 해당한다고 입력한 경우에도 `INELIGIBLE` 이 아니라 `NEEDS_CHECK`("제외 요건 해당 가능, 공고문 해당 조항과 증빙 확인 필요")로 출력. 해당하지 않는다고 입력한 경우에도 증빙 확인이 필요한 요건이면 `PASS` 가 아니라 `NEEDS_CHECK` |
-| `DOCUMENT_ONLY` | 사업자등록 상태 세부, 대표자 개인 이력, 협약 이력 | 서비스는 값을 받아도 판정하지 않고 `NEEDS_CHECK` + 필요 서류 목록 표시 |
+| `DOCUMENT_ONLY` | 사업자등록증상 세부 기재 사항, 대표자 개인 이력, 협약 이력처럼 서류로만 확인되는 요건 | **입력 UI를 두지 않는다.** 해당 요건이 원문에 있으면 규칙은 항상 `NEEDS_CHECK` 이며 결과에 "필요 서류 목록"만 표시한다 |
+| `REFERENCE_ONLY` | `enterprise_size_basis` | 안내 표시용이며 자격 규칙의 `input_field` 로 쓰지 않는다. 판정은 공고가 요구하는 기준 규칙(상시근로자·매출·업종 등)으로만 한다 |
+| `SYSTEM` | `diagnosis_date` | 자동 값. 사용자가 수정할 수 없다 |
+| `PROGRAM_HISTORY_SELF` | `received_programs`(`receipt_date`, `received_cost_items`) | 3장 중복 판독 전용 자가 입력. 자격 규칙(2.5)에는 쓰지 않는다. 결과 화면에 "자가 입력 기준" 표기. 항목 미입력 시 해당 규칙은 `unresolved` |
 
 - 사업자·대표자 정보의 보관·전송 범위는 5.3과 6.4에서 정의한다. 기본값은 "서버 저장 안 함, 외부 전송 안 함"이다.
 
@@ -135,7 +139,7 @@
 
 | 상태 | 코드 | 부여 조건 | 출력 필드 |
 |---|---|---|---|
-| 충족(적격) | `ELIGIBLE` | 해당 공고의 **필수 규칙 집합(2.5 최소 충족 조건)** 이 모두 원문 기준으로 평가되어 전부 통과. 규칙이 0건이거나 하나라도 슬롯 공란·미검증이면 부여 불가 | 통과한 규칙별 `source_quote`, `source_url`, `verified_at` |
+| 충족(적격) | `ELIGIBLE` | 해당 공고의 **필수 규칙 집합(2.5 최소 충족 조건)** 이 모두 원문 기준으로 평가되어 전부 통과. 규칙이 0건이거나 하나라도 슬롯 공란·미검증이면 부여 불가 | 통과한 규칙별 `source_url`, `source_doc_name`, `source_locator`, `verified_at`. `source_quote` 는 `quote_public = true` 인 규칙만 |
 | 불충족(부적격) | `INELIGIBLE` | `STRUCTURED_SELF` 입력으로 평가되는 규칙 중 `needs_document = false` 이고 `has_exception_quote = false` 인 규칙이 원문 기준으로 실패해, 그 규칙이 속한 그룹이 2.5 그룹 로직상 `FAIL` 일 때 | 실패 규칙, 입력값, 원문 기준값, 출처 |
 | 추가 확인 필요 | `NEEDS_CHECK` | 규칙 0건, 필수 규칙 집합 미충족, 입력 누락, 공고별 상이, 변경공고 미대조, 원문 해석 필요, 슬롯 공란, `SELF_DECLARED_FLAG`/`DOCUMENT_ONLY` 관련 | 확인해야 할 항목 목록, 원문 링크, `[공고문 원문 확인 필수]` |
 | 보조 표시 | `has_partial_fail` | `NEEDS_CHECK` 이면서 입력이 규칙과 맞지 않지만 그 규칙 자체에 원문 예외·단서가 있어 확정하지 못한 경우(2.5 `eval_rule`) | "일부 요건 불충족 가능, 예외·단서 확인 필요" 문구와 해당 규칙·예외 원문을 함께 표시 |
@@ -240,7 +244,7 @@ def judge_pair(A, B, user):
         if r.counterpart_type == 'PROGRAM':
             if r.program_id_b == other: applicable.append(r)
         else:                                                           # AGENCY_CATEGORY / COST_ITEM / FUND_TYPE
-            m = program_category_map.get(other, r.counterpart_selector) # 검수자가 MATCH / NO_MATCH 로 명시 평가한 기록
+            m = program_category_map.get(other, r.counterpart_selector_id)  # 검수자가 MATCH / NO_MATCH 로 명시 평가한 기록(해당 selector 버전 기준)
             if m is None:           unresolved.append(Unresolved(r, '범주 매핑 미평가'))   # 규칙은 있으나 상대 사업과의 해당 여부 모름
             elif m.match == 'MATCH': applicable.append(r)
             # m.match == 'NO_MATCH' 이면 이 규칙은 이 조합에 해당하지 않음
@@ -276,12 +280,13 @@ def judge_rules(rules, unresolved, user, review_complete):
 - 판독 상태 집합: `RESTRICTED`, `RESTRICTED_PARTIAL`(일부 항목·감액만 제한), `NEEDS_CHECK`, `NOT_RESTRICTED_BY_RECORDED_RULE`. 3.2 출력 컬럼의 판독 상태는 이 집합을 쓴다.
 - `NOT_RESTRICTED_BY_RECORDED_RULE` 은 양쪽 사업의 `duplicate_review_complete = true` 일 때만 출력한다. 화면 문구는 "검수일 {verified_at} 기준 원문에서 이 조합의 제한 규정을 확인하지 못함"이며 "중복 수혜 가능"이라고 쓰지 않는다.
 - 양방향 대조: A 공고에 B 제한이 없어도 B 공고에 A 제한이 있을 수 있으므로 두 방향 모두 조회한다.
-- **사업 묶음(범주) 매핑 기준**: "유사 사업", "동일 목적", "정책자금 잔액 한도" 는 사업명·기관만으로 판단하지 않는다. 기관 단위 규칙(예: "타 기관 유사 사업 수혜 시 제한")은 `counterpart_selector` 에 원문이 지정한 대상 기관·사업 분류·지원 내용 조건을 그대로 저장하고, 검수자가 `program_category_map(program_id, selector_id)` 에 **개별 사업과 selector의 매핑을 명시 등록한 경우에만** 일치로 본다.
+- **사업 묶음(범주) 매핑 기준**: "유사 사업", "동일 목적", "정책자금 잔액 한도" 는 사업명·기관만으로 판단하지 않는다. 기관 단위 규칙(예: "타 기관 유사 사업 수혜 시 제한")은 원문이 지정한 대상 기관·사업 분류·지원 내용 조건을 `duplicate_selector` 행으로 저장하고(7.1), 검수자가 `program_category_map(program_id, selector_id)` 에 **개별 사업과 selector의 매핑을 명시 등록한 경우에만** 일치로 본다.
   - 매핑 등록 근거는 원문 문구와 매핑 사유 한 줄이며, 서비스가 사업 설명의 유사성으로 자동 매핑하지 않는다.
   - 검수자는 사업 하나를 `duplicate_review_complete = true` 로 표시하기 전에, 시스템에 등록된 모든 범주형 selector(`AGENCY_CATEGORY`, `COST_ITEM`, `FUND_TYPE`)에 대해 그 사업이 `MATCH` 인지 `NO_MATCH` 인지 명시 평가해야 한다. 평가 기록이 없는 selector가 남아 있으면 완료 표시를 할 수 없다(시스템이 차단).
   - 새 범주형 규칙이 등록되면 이미 완료 표시된 모든 사업의 `duplicate_review_complete` 를 자동으로 false 로 되돌리고 재평가 대상으로 올린다.
   - 판독 시 `program_category_map` 에 기록이 없으면 그 규칙은 `unresolved`(사유: "범주 매핑 미평가")로 남고, 이 경우 `NOT_RESTRICTED_BY_RECORDED_RULE` 은 출력하지 않는다. 규칙 미등록(조회된 규칙 0건)과 범주 매핑 누락은 서로 다른 사유로 표시한다.
-- **추가 입력 요구**: `NEEDS_CHECK` 사유가 사용자 입력 부족(`receipt_date`, `received_cost_items`, 수혜 금액 등)이면 사업 쌍 카드에 해당 입력란을 바로 띄우고, 입력 후 재판독한다. 입력해도 원문 해석이 필요하면 `NEEDS_CHECK` 를 유지한다.
+- **수혜 금액(`received_amount`)은 MVP에서 입력받지 않는다.** 원문이 금액·한도 기준으로 제한을 정하는 규칙(예: 잔액 한도)은 `scope = CONDITIONAL` 로 저장해 항상 `unresolved`(사유: "금액 기준 규칙, MVP에서는 원문 확인") 로 처리한다. 금액 입력을 도입하려면 입력 위치, 단위, 기간 기준, 개인정보 취급을 먼저 정의한다.
+- **추가 입력 요구**: `NEEDS_CHECK` 사유가 사용자 입력 부족(`receipt_date`, `received_cost_items`)이면 사업 쌍 카드에 해당 입력란을 바로 띄우고, 입력 후 재판독한다. 입력해도 원문 해석이 필요하면 `NEEDS_CHECK` 를 유지한다.
 
 ### 3.3-1 판독 상태 표시명 (모든 화면 공통)
 
@@ -304,14 +309,14 @@ def judge_rules(rules, unresolved, user, review_complete):
 | `program_id_a` | fk | Y | 규칙이 기재된 공고 |
 | `counterpart_type` | enum(`PROGRAM`,`AGENCY_CATEGORY`,`COST_ITEM`,`FUND_TYPE`) | Y | |
 | `program_id_b` | fk | N | `PROGRAM` 일 때 |
-| `counterpart_selector` | json | N | 기관·분류 조건 |
+| `counterpart_selector_id` | fk → `duplicate_selector.selector_id` | N | 범주형(`AGENCY_CATEGORY`,`COST_ITEM`,`FUND_TYPE`) 규칙일 때 필수. 규칙이 참조하는 selector의 **현재 버전 행** |
 | `restriction_type` | enum | Y | 3.1 코드 |
 | `scope` | enum | Y | 3.2 |
 | `scope_quote` | text | Y | 원문 발췌 |
 | `exception_quote` | text | N | 원문 예외 문구 |
 | `exception_check_required` | bool | Y | 예외 문구 존재 또는 해석 필요 시 true. true 이면 `RESTRICTED` 로 출력하지 않고 `NEEDS_CHECK` |
 | `item_selector` | json | N | `SAME_ITEM_BAN` 에서 원문이 지정한 비용 항목 |
-| `requires_user_facts` | array(enum: `receipt_date`,`received_cost_items`,`received_amount`) | N | 판독에 필요한 추가 입력 |
+| `requires_user_facts` | array(enum: `receipt_date`,`received_cost_items`) | N | 판독에 필요한 추가 입력(금액은 MVP 제외) |
 | `applies_when_quote` | text | N | 규칙 적용 조건 원문(예: 특정 기간 내 수혜 시) |
 | `출처_URL` / `source_url` | url | Y | |
 | `문서_또는_법령명` / `source_doc_name` | string | Y | |
@@ -390,7 +395,7 @@ def judge_rules(rules, unresolved, user, review_complete):
 ### 4.5 결과 화면 고정 규칙
 
 - 제재 수치가 슬롯 공란이면 "반환 범위·비율은 공고문/협약서 원문 확인 필수"로 표시한다.
-- `sanction_status` 별 카드 문구: `STATED` 는 원문 제재 문구를 표시한다. `NOT_STATED_IN_DOC` 는 "이 문서에서는 이 의무의 제재 문구를 찾지 못했습니다. 협약서·지침·관련 법령에 별도 규정이 있을 수 있습니다"를 표시하고 "제재 없음"이라고 쓰지 않는다. `SEE_OTHER_DOC` 는 참조 문구와 확인할 문서명을 표시한다. `NOT_CHECKED` 는 사업을 게시하기 전에 해소해야 하며, 게시 후 남아 있으면 카드에 "제재 항목 미확인"을 표시한다.
+- `sanction_status` 별 카드 문구: `STATED` 는 원문 제재 문구를 표시한다. `NOT_STATED_IN_DOC` 는 "이 문서에서는 이 의무의 제재 문구를 찾지 못했습니다. 협약서·지침·관련 법령에 별도 규정이 있을 수 있습니다"를 표시하고 "제재 없음"이라고 쓰지 않는다. `SEE_OTHER_DOC` 는 참조 문구와 확인할 문서명을 표시한다. `NOT_CHECKED` 는 게시 차단 사유다. 사업에 `sanction_status = NOT_CHECKED` 인 의무가 하나라도 있으면 그 사업은 `PUBLISHED` 로 바꿀 수 없다(7.2 4단계 게시 조건). 예외 게시는 허용하지 않는다. 게시 후 검수 과정에서 새로 `NOT_CHECKED` 가 생기면(예: 변경공고로 의무 추가) 7.2 5단계와 같이 해당 사업을 즉시 `NEEDS_CHECK` 로 강등한다.
 - "~할 수 있습니다" 같은 가능성 문구는 원문이 그렇게 적은 경우에만 사용한다.
 - 위험 점수(%)·등급 점수화는 하지 않는다. 근거 없는 수치가 되기 때문이다.
 - 체크리스트 완료율(%)도 표시하지 않는다. 사업마다 의무 항목 수와 중요도가 달라 완료율이 사업 간 비교나 안전 보장으로 오해될 수 있다. 대신 "확인 필요 {n}건 / 이행 중 {m}건 / 전체 {t}건" 처럼 사업 단위 건수만 표시하고, 항목 간 가중치를 두지 않는다.
@@ -447,7 +452,8 @@ def judge_rules(rules, unresolved, user, review_complete):
 
 | 항목 | 설계 |
 |---|---|
-| 판정 근거 연결 | 각 사업 행에서 "판정 근거 보기"를 열면 (입력값 → 규칙 → 원문 발췌 → 원문 문서 위치·URL) 순서로 한 화면에 표시. 입력값 수정 링크는 해당 입력 화면으로 이동 |
+| 판정 근거 연결 | 각 사업 행에서 "판정 근거 보기"를 열면 (입력값 → 규칙 요약 → 원문 문서명·위치·URL → 검수일) 순서로 한 화면에 표시. 입력값 수정 링크는 해당 입력 화면으로 이동 |
+| 원문 발췌 표시 | 규칙의 `quote_public = true` 이면 "규칙 요약" 아래에 원문 발췌를 함께 표시한다. `false` 이면 발췌 칸을 두지 않고 "원문 발췌는 공개하지 않습니다. 아래 문서 위치에서 직접 확인하세요" 와 함께 문서명·`source_locator`·원문 링크를 표시한다. 규칙 요약은 서비스가 쓴 문장이 아니라 규칙 필드(`input_field`, `operator`, `value`, `value_unit`)를 정해진 틀로 렌더링한 것이며, 원문 문장을 대체하지 않는다는 문구를 붙인다 |
 | 정렬 | 상태(`ELIGIBLE` → `NEEDS_CHECK` → `INELIGIBLE`) → 원문상 접수 종료일 임박순 → 사업명. 광고·제휴 여부가 정렬에 영향 없음 |
 | 마감 처리 | 접수 종료일(원문)이 `diagnosis_date` 이전이면 `만료 가능` 배지와 "접수 상태는 주관기관 공고에서 확인". 마감 확정·예산 소진은 서비스가 판단하지 않음(R-07). 종료일이 원문에 없거나 해석이 필요하면 배지 없이 `[공고문 원문 확인 필수]` |
 | 필터 | 상태, 사업 유형(`SUBSIDY`/`LOAN`), 주관기관, 접수 종료일 구간. 검색은 사업명·기관명 텍스트 한정 |
@@ -544,20 +550,37 @@ def judge_rules(rules, unresolved, user, review_complete):
 |---|---|---|
 | `program_id` | fk | |
 | `doc_id` | fk | |
-| `role` | enum(`BASE_NOTICE`,`ATTACHMENT`,`AMENDMENT`,`GUIDELINE`) | 한 공고에 연결되는 여러 문서의 역할 |
+| `role` | enum(`BASE_NOTICE`,`ATTACHMENT`,`AMENDMENT`,`GUIDELINE`,`INQUIRY_REPLY`) | 한 공고에 연결되는 여러 문서의 역할. 기관 답변의 정본 관계는 `agency_inquiry.reply_doc_id` 이며, 답변을 승인할 때 같은 문서를 `INQUIRY_REPLY` 역할로 이 테이블에도 연결하고 `valid_to` 에 `agency_inquiry.valid_until` 을 복사한다. 두 값이 다르면 `agency_inquiry` 가 우선 |
 | `effective_order` | int | 변경공고 적용 순서 |
 | `valid_from`, `valid_to` | date | 문서 효력 구간(원문 기준) |
+
+#### `duplicate_selector`
+
+범주형 중복 제한 규칙이 지정하는 대상 조건을 담는 별도 테이블이다. selector를 수정하면 기존 행을 바꾸지 않고 새 `selector_version` 행을 만든다.
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `selector_id` | uuid | 버전별 행의 기본키 |
+| `selector_key` | string | 같은 selector의 모든 버전이 공유하는 식별자 |
+| `selector_version` | int | 수정 시 증가. (`selector_key`, `selector_version`) 유일 |
+| `selector_type` | enum(`AGENCY_CATEGORY`,`COST_ITEM`,`FUND_TYPE`) | |
+| `definition` | json | 원문이 지정한 대상 기관·분류·지원 내용 조건 |
+| `definition_quote` | text | 정의의 원문 발췌 |
+| `source_doc_id`, `source_locator`, `verified_at`, `verified_by` | — | R-06 |
+| `is_current` | bool | `selector_key` 당 true 인 행은 하나 |
+
+- selector가 새 버전이 되면 `duplicate_rule.counterpart_selector_id` 를 새 행으로 옮기고, 이전 버전에 대한 `program_category_map` 평가는 무효로 보아 모든 사업을 재평가 대상으로 올린다(3.3).
 
 #### `program_category_map`
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `program_id` | fk | |
-| `selector_id` | fk → duplicate_rule.counterpart_selector | |
+| `selector_id` | fk → `duplicate_selector.selector_id` | 평가한 selector 버전 행. 조회는 현재 버전(`is_current`)과 일치하는 행만 유효 |
 | `match` | enum(`MATCH`,`NO_MATCH`) | 검수자의 명시 평가. 행이 없으면 "미평가"이며 `NO_MATCH` 로 간주하지 않음 |
 | `mapping_basis_quote` | text | 매핑 근거 원문 (`NO_MATCH` 도 사유 한 줄 필수) |
 | `mapped_by`, `mapped_at` | string, datetime | |
-| `rule_version_evaluated` | int | 평가 시점의 selector 버전. selector가 바뀌면 재평가 대상 |
+| `selector_version_evaluated` | int | `selector_id` 가 가리키는 행의 `selector_version`(조회 편의용 복사). 현재 버전과 다르면 미평가로 취급 |
 
 #### `agency_inquiry`
 
@@ -588,7 +611,7 @@ def judge_rules(rules, unresolved, user, review_complete):
 | `requires_interpretation` | bool | |
 | `rule_group` | string | 같은 사업 안의 그룹 ID (2.5) |
 | `group_logic` | enum(`ALL`,`ANY`) | 그룹 결합 방식 |
-| `input_basis` | enum(`STRUCTURED_SELF`,`SELF_DECLARED_FLAG`,`DOCUMENT_ONLY`) | 2.2 |
+| `input_basis` | enum(`STRUCTURED_SELF`,`SELF_DECLARED_FLAG`,`DOCUMENT_ONLY`) | 2.2. `REFERENCE_ONLY`, `SYSTEM`, `PROGRAM_HISTORY_SELF` 변수는 이 테이블에 저장할 수 없다 |
 | `has_exception_quote` / `exception_quote` | bool / text | 이 규칙 자체에 붙은 원문 예외·단서(다른 규칙의 예외를 상속하지 않음) |
 | `exception_applies_when_quote` | text | 예외가 적용되는 조건 원문 |
 | `needs_document` | bool | 원문이 증빙 서류 기준을 명시 |
@@ -624,7 +647,7 @@ def judge_rules(rules, unresolved, user, review_complete):
 | 1 수집 | S3 Open API·사이트 목록 주기 수집, S2 원문·첨부 다운로드 | 수집 배치 | `source_document`, `program(DRAFT)` | `content_hash` 신규 또는 변경 |
 | 2 규칙 초안 | 원문에서 자격·중복·사후관리 문구 추출 후 규칙 레코드 초안 작성. 자동 추출은 초안일 뿐이다 | 데이터 담당 | 규칙(`UNVERIFIED`) | 각 규칙에 `source_quote` 존재 |
 | 3 원문 대조 검수 | 검수자가 첨부 공고문·변경공고·법령 원문과 규칙을 1건씩 대조. 변경공고 유무 확인 | 검수자 (작성자와 다른 사람) | `VERIFIED`, `amendment_reconciled=true`, 해당 시 `eligibility_complete` / `duplicate_review_complete` / `duty_review_complete` 표시 | 모든 필수 필드 충족, 작성자≠승인자(`review_log.APPROVE`, 승인 대상 버전 명시) |
-| 4 게시 | `status=PUBLISHED` | 운영자 | 서비스 노출 | 3단계 통과 |
+| 4 게시 | `status=PUBLISHED` | 운영자 | 서비스 노출 | 3단계 통과 **그리고** 게시 게이트 충족: ① `sanction_status = NOT_CHECKED` 의무 0건 ② 자격 규칙·중복 규칙·사후관리 의무의 `source_quote`/`source_url`/`source_locator`/`verified_at` 공란 0건 ③ 부록 A 자동 테스트 전부 통과(7.5) ④ `author != approver` |
 | 5 변경 감지 | 게시된 공고의 `content_hash` 변경 또는 변경공고 등록 시 `has_unreconciled_amendment=true` 설정, 해당 사업 판정을 즉시 `NEEDS_CHECK` 로 강등. 강등은 `manifest.json` 의 `demoted_program_ids` 에 즉시 반영해 배포한다(7.5) | 배치 | 알림 | 자동 |
 | 6 재검수 | 3단계 반복 후 `amendment_reconciled=true` | 검수자 | | |
 | 7 만료 | 원문의 접수 종료·예산 소진 공지 확인 시 `EXPIRED` | 운영자 | 목록 하단 이동·만료 표시 | 원문 확인 |
@@ -645,7 +668,7 @@ def judge_rules(rules, unresolved, user, review_complete):
 | 검수 지연 중 노출 | 변경 감지 시 해당 사업은 즉시 `NEEDS_CHECK`(2.5 1순위)로 강등되고 "원문 변경 확인 중" 표시. 재검수 완료 전까지 `ELIGIBLE`/`INELIGIBLE`/`RESTRICTED` 를 출력하지 않는다 |
 | 변경 감지 실패 대응 | 게시된 사업의 `link_checked_at` 이 `{슬롯: 일수}` 를 넘기면 "원문 확인 후 {일수} 경과" 표시. 정기 링크·해시 점검 배치가 실패하면 운영자에게 알리고, 실패 지속 시 해당 사업을 `NEEDS_CHECK` 로 강등 |
 | 서비스 노출 검증 기준일 표시 위치 | 모든 결과 화면 상단 + S7 |
-| 출시 가능 판단 | 7.3 슬롯(검수 처리량, 수집 주기, 재검수 목표 시간)이 모두 채워지고 1.1-1 초기 게시 규모가 확정되기 전에는 공개 출시하지 않는다 |
+| 출시 가능 판단 | 7.3 슬롯(검수 처리량, 수집 주기, 재검수 목표 시간), 7.5의 긴급 강등 최대 전파 시간이 모두 채워지고 1.1-1 초기 게시 규모가 확정되기 전에는 공개 출시하지 않는다 |
 
 ### 7.4 품질 지표
 
@@ -653,7 +676,7 @@ def judge_rules(rules, unresolved, user, review_complete):
 - 게시된 사업 중 `amendment_reconciled=false` 비율 = 0 (또는 `NEEDS_CHECK` 강제).
 - `author == approver` 인 `APPROVE` 기록 = 0 (시스템 차단, 감사 시 전수 점검).
 - `duplicate_review_complete = true` 사업 중 미평가 범주 selector가 남은 건수 = 0.
-- 게시된 사업 중 `sanction_status = NOT_CHECKED` 의무가 있는 비율 `{슬롯}` (게시 허용 상한은 파일럿 후 결정).
+- 게시된 사업 중 `sanction_status = NOT_CHECKED` 의무가 있는 건수 = 0 (4.5, 7.2 게시 게이트가 차단).
 - 규칙별 샘플 재검수 오류율 `{슬롯}`.
 - 사용자 신고(원문 불일치) 접수 시 해당 규칙 즉시 `UNVERIFIED` 로 전환.
 
@@ -668,7 +691,18 @@ def judge_rules(rules, unresolved, user, review_complete):
 | 원문 보관 | 원본 파일은 저장소 소스가 아니라 객체 스토리지에 보관(용량·저작권 이용 조건 확인). 저장소에는 해시·메타데이터만 | 저작권·이용 조건 `[약관 확인 필요]` |
 | 규칙 배포 | 검수 승인된 규칙을 `ruleset_version` 이 붙은 정적 JSON으로 생성해 GitHub에 커밋하고 Vercel이 배포. 브라우저가 이 JSON으로 판정(5.3) | 규칙 JSON 크기, 공개 범위(아래) |
 | 공개 데이터 범위 | 공개 JSON에는 판정에 필요한 규칙 필드, `source_url`, `source_doc_name`, `source_locator`, `verified_at` 를 넣는다. `source_quote`·`exception_quote` 같은 원문 발췌는 검수자가 이용 조건을 확인해 `quote_public = true` 로 표시한 규칙만 포함한다(기본 false). false 인 규칙은 화면에 원문 위치와 링크만 보이고 발췌문은 보이지 않는다 `[이용 조건·저작권 확인 필요]`. 검수자 이름, 내부 메모, 기관 문의 요지, 미게시 초안은 공개 JSON에 넣지 않는다 | 발췌 공개 허용 기준 |
-| 캐시·갱신 | `rules.<ruleset_version>.json` 은 파일명에 버전을 포함해 장기 캐시를 허용한다. 짧은 캐시(`{슬롯: TTL}`)를 쓰는 `manifest.json` 이 최신 버전, `min_supported_version`, 정정·강등 대상 사업 목록(`demoted_program_ids`)을 가리킨다. 브라우저는 결과 화면을 열 때마다 manifest를 확인하고, 로드한 버전이 `min_supported_version` 보다 낮으면 판정을 표시하지 않고 새로고침을 요구한다. 판정 중 새 버전이 확인되면 "규칙이 갱신되었습니다, 다시 판정합니다" 배너와 함께 재평가한다. `demoted_program_ids` 에 있는 사업은 로드한 규칙이 구버전이어도 `NEEDS_CHECK` 로 강등 표시한다 | 긴급 강등(7.6)이 캐시 때문에 지연되지 않는지 `{슬롯: 최대 전파 시간 측정}` |
+| 캐시·갱신 | `rules.<ruleset_version>.json` 은 파일명에 버전을 포함해 장기 캐시를 허용한다. `manifest.json` 은 CDN·브라우저 캐시에 남지 않도록 `Cache-Control: no-cache`(매번 재검증) 로 내려주고 클라이언트는 `fetch(..., { cache: 'no-store' })` 로 요청한다. 이 manifest가 최신 버전, `min_supported_version`, 정정·강등 대상 사업 목록(`demoted_program_ids`)을 가리킨다. 브라우저는 결과 화면을 열 때마다 manifest를 확인하고, 로드한 버전이 `min_supported_version` 보다 낮으면 판정을 표시하지 않고 새로고침을 요구한다. 판정 중 새 버전이 확인되면 "규칙이 갱신되었습니다, 다시 판정합니다" 배너와 함께 재평가한다. `demoted_program_ids` 에 있는 사업은 로드한 규칙이 구버전이어도 `NEEDS_CHECK` 로 강등 표시한다 | 긴급 강등 전파 기준(아래) |
+
+**긴급 강등 전파 기준**: "즉시"는 "강등 배포가 완료된 시점부터 다음 manifest 확인 시"를 뜻한다. 보장 범위는 다음과 같다.
+- manifest 확인 시점: 결과 화면 진입, 결과 탭 전환, 판정 재실행 직전, 결과 화면을 열어 둔 경우 `{슬롯: 폴링 간격}` 마다.
+- 최대 전파 시간 = 강등 배포 소요 시간 + manifest 폴링 간격. 출시 전 스테이징에서 `{슬롯: 최대 전파 시간}` 을 측정해 기준값으로 확정하고, 이 값이 확정되기 전에는 공개 출시하지 않는다(7.3 출시 가능 판단).
+- 전파 시간 동안 이미 열려 있는 결과 화면은 구버전 판정을 보여 줄 수 있다. 이 한계를 이용 안내와 S7 페이지에 명시한다.
+- manifest를 가져오지 못하면(네트워크 오류) 판정을 표시하지 않고 "규칙 최신 여부를 확인하지 못했습니다" 를 표시한다(구버전 판정을 조용히 보여 주지 않음).
+- 규칙 JSON 생성 CI는 부록 A 테스트를 실행하고 하나라도 실패하면 배포하지 않는다. 테스트는 부록 A의 사례를 자동화 테스트로 이전한 것이다.
+**그 밖의 구성**
+
+| 구성 | 설계 | 열린 쟁점 |
+|---|---|---|
 | 접근 통제 | 검수 도구(작성·승인 화면)는 로그인 보호. 공개 사이트와 분리된 경로 | 인증 방식 |
 | 비밀값 | API 키·토큰은 저장소에 커밋하지 않고 Vercel 환경변수·GitHub Secrets에 보관 | |
 
@@ -676,8 +710,8 @@ def judge_rules(rules, unresolved, user, review_complete):
 
 | 단계 | 처리 |
 |---|---|
-| 접수 | 사용자가 "원문과 다릅니다" 신고(사업명, 행, 내용, 연락 수단은 선택 입력) |
-| 즉시 조치 | 해당 규칙 `UNVERIFIED` 전환, 해당 사업 판정은 `NEEDS_CHECK` 로 강등하고 `manifest.json` 의 `demoted_program_ids` 에 추가해 즉시 배포(7.5) |
+| 접수 | 사용자가 "원문과 다릅니다" 신고(사업명, 행, 내용, 연락 수단은 선택 입력). 전송 항목은 사업 ID, 규칙 ID, `ruleset_version`, 사용자가 쓴 내용으로 한정한다. 사용자의 사업자 입력값과 진단 결과는 자동으로 첨부하지 않는다. 연락 수단은 답변이 필요한 경우에만 선택 입력하며 개인정보 처리 안내를 함께 표시한다 `[개인정보 보호법 기준 검토 필요]` |
+| 즉시 조치 | 해당 규칙 `UNVERIFIED` 전환, 해당 사업 판정은 `NEEDS_CHECK` 로 강등하고 `manifest.json` 의 `demoted_program_ids` 에 추가해 배포한다. 사용자에게 적용되는 시점은 7.5의 긴급 강등 전파 기준을 따른다 |
 | 검수 | 7.2의 3단계 재대조. 결과가 정정이면 새 `rule_version` 생성, 이전 버전과 `diff` 를 `review_log`(`CORRECTION`)에 남김 |
 | 이미 결과를 본 사용자 | 서버에 사용자 입력이 없어 개별 통지는 불가. 대신 정정 공지 페이지(S7)에 정정일, 사업명, 정정 전·후 요지, 영향받는 판정 유형을 게시하고, 결과 화면에서 정정된 사업에 "정정됨 {정정일}" 배지를 표시 |
 | 영향 범위 추적 | 개인 단위 추적은 하지 않는다. 정정 기록의 `affected_period`(잘못된 버전이 게시된 기간)와 `ruleset_version` 으로 영향 구간을 기록 |
@@ -695,7 +729,7 @@ def judge_rules(rules, unresolved, user, review_complete):
 | 4 | 환수·제재부가금·참여제한 관련 법령 조항 번호와 현행 수치 | law.go.kr 현행본 |
 | 5 | 제휴(CPA) 계약 형태의 법적 검토 | 법무 |
 | 6 | 사용자 입력 저장 여부와 개인정보 처리 방침 | 법무·개인정보 보호 |
-| 7 | 규칙 JSON 크기, 원문 발췌(`quote_public`)의 공개 허용 기준, manifest TTL과 긴급 강등 최대 전파 시간(7.5) | 이용 조건·저작권 확인, 배포 측정 |
+| 7 | 규칙 JSON 크기, 원문 발췌(`quote_public`)의 공개 허용 기준, manifest 폴링 간격과 긴급 강등 최대 전파 시간(7.5) | 이용 조건·저작권 확인, 스테이징 측정 |
 | 8 | Vercel 함수·Cron 제한과 수집 배치 실행 위치(7.5) | Vercel 문서 최신본 |
 | 9 | 검수 처리량 측정, 초기 게시 규모(1.1-1) 확정 | 파일럿 검수 |
 
@@ -726,3 +760,10 @@ def judge_rules(rules, unresolved, user, review_complete):
 | T17 | 7.3 | `author == approver` 로 승인 시도 | 시스템 거부 |
 | T18 | 1.3-1 | 구두 안내(`ORAL`)로 `requires_interpretation` 해제 시도 | 거부 |
 | T19 | 7.5 | 로드한 규칙 버전이 manifest의 `min_supported_version` 보다 낮음 | 판정 미표시, 새로고침 요구 |
+| T20 | 7.5 | manifest 요청 실패(네트워크 오류) | 판정 미표시, "규칙 최신 여부를 확인하지 못했습니다" |
+| T21 | 7.5 | 사업이 `demoted_program_ids` 에 있고 로드한 규칙은 구버전 | 해당 사업 `NEEDS_CHECK` 강등 표시 |
+| T22 | 7.2 | 사업에 `sanction_status = NOT_CHECKED` 의무가 1건 있음 | `PUBLISHED` 전환 거부 |
+| T23 | 5.4 | `quote_public = false` 규칙의 판정 근거 보기 | 발췌 칸 없음, 문서명·위치·링크·검수일 표시. 규칙 요약은 필드 렌더링 |
+| T24 | 3.3 | 범주 selector가 새 버전이 됨 | 이전 버전 `program_category_map` 평가는 무효, 해당 사업 `duplicate_review_complete` false |
+| T25 | 3.3 | 금액 기준 중복 제한 규칙(`CONDITIONAL`) | 항상 `unresolved`("금액 기준 규칙, MVP에서는 원문 확인") |
+| T26 | 2.2 | `REFERENCE_ONLY`(`enterprise_size_basis`) 변수를 `input_field` 로 하는 규칙 저장 시도 | 저장 거부 |
